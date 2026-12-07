@@ -3,12 +3,12 @@ name: K8s CI
 on:
   pull_request:
     branches:
-      - master
+      - main
     paths:
       - 'k8s/**'
   push:
     branches:
-      - master
+      - main
       - 'devops/k8s-*'
     paths:
       - 'k8s/**'
