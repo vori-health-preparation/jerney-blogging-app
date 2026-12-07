@@ -12,11 +12,10 @@ on:
     branches:
       - main
       - 'devops/docker-*'
-    # paths and tags are mutually exclusive therefore remove paths for push event
-    # paths:
-    #   - 'frontend/**'
-    #   - 'backend/**'
-    #   - 'docker/Dockerfile*'
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'docker/Dockerfile*'
     tags:
       - 'v*.*.*'
   workflow_dispatch: # only if automated tag release goes wrong
@@ -34,7 +33,7 @@ concurrency:
 jobs:
   check-tag-in-main:
     runs-on: ubuntu-latest
-    if: github.ref_type = 'tag'
+    if: github.ref_type == 'tag'
     outputs:
       on_main: ${{ steps.check-tag-in-main.outputs.on_main }}
     steps:
