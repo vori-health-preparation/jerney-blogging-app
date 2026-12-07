@@ -27,7 +27,7 @@ concurrency:
 # In below steps, continue-on-error is set true because they are expected to fail as this application is by itself contains vulnerable packages
 
 # -------------------------------------------
-# Dockerfile Linting (hadolint)
+# For Tag Event, check if tag is in main
 # -------------------------------------------
 
 jobs:
@@ -48,6 +48,10 @@ jobs:
           echo "on_main=false" >> "$GITHUB_OUTPUT"
         fi
 
+# -------------------------------------------
+# Dockerfile Linting (hadolint)
+# -------------------------------------------
+
   docker-lint:
     name: Docker Lint
     continue-on-error: true
@@ -66,6 +70,7 @@ jobs:
 # -------------------------------------------
 # Build and Scan Docker Image (trivy)
 # -------------------------------------------
+
   docker-scan:
     name: Docker Scan
     continue-on-error: true
@@ -103,7 +108,7 @@ jobs:
     continue-on-error: false
     runs-on: ubuntu-latest
     env:
-      IMAGGE_TAGS: |
+      IMAGE_TAGS: |
           type=sha,format=long
           type=ref,event=tag
           type=semver,pattern=v{{major}}-latest
@@ -168,7 +173,7 @@ jobs:
             This is an auto-generated PR.
             
             It updates frontend and backend image tag for the jerney application based on the latest version pushed by 'docker-push' job.
-          branch: devops/docker-image-tag-update
+          branch: devops/update-docker-image-tag # make sure this doesn't match 'devops/docker-*' pattern as it can cause recursive workflow run
           delete-branch: true
           base: main
           sign-commits: true
@@ -181,7 +186,7 @@ jobs:
       - name: Enable auto-merge
         if: steps.create-pr.outputs.pull-request-number != ''
         env:
-          # GH_TOKEN : ${{ secrets. PR_CREATE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
         run: |
           if [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
