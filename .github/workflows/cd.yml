@@ -1,0 +1,172 @@
+name: CD (Docker push + ArgoCD Catchup)
+
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'docker/Dockerfile*'
+  push:
+    branches:
+      - master
+      - 'devops/docker-*'
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - 'docker/Dockerfile*'
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch: # only if automated tag release goes wrong
+
+concurrency:
+  group: ${{ github.ref_name }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+# In below steps, continue-on-error is set true because they are expected to fail as this application is by itself contains vulnerable packages
+
+# -------------------------------------------
+# Dockerfile Linting (hadolint)
+# -------------------------------------------
+
+jobs:
+  docker-lint:
+    continue-on-error: false
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component:
+        - frontend
+        - backend
+    steps:
+    - uses: actions/checkout@v7
+    - uses: hadolint/hadolint-action@v3.1.0
+      with:
+        dockerfile: docker/Dockerfile.${{ matrix.component }}
+
+# -------------------------------------------
+# Build and Scan Docker Image (trivy)
+# -------------------------------------------
+  docker-scan:
+    continue-on-error: false
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component:
+        - frontend
+        - backend
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Docker Image for Scan
+        run: docker build -t ${{ matrix.component }}:scanme -f docker/Dockerfile.${{ matrix.component }} ${{ matrix.component }}/
+        shell: bash
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: '${{ matrix.component }}:scanme'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+
+# ------------------------------------------------------
+# Build (for all) and Push (only for tag) to Docker Hub
+# ------------------------------------------------------
+
+  docker-push:
+    needs:
+    - docker-lint
+    - docker-scan
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    env:
+      IMAGGE_TAGS: |
+          type=sha,format=long
+          type=ref,event=tag
+          type=semver,pattern=v{{major}}-latest
+    strategy:
+      matrix:
+        include:
+        - repo: jerney-frontend
+          component: frontend
+        - repo: jerney-backend
+          component: backend
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Login to Docker Hub
+      uses: docker/login-action@v4
+      with:
+        username: ${{ secrets.DOCKERHUB_USERNAME }}
+        password: ${{ secrets.DOCKERHUB_TOKEN }}
+    - name: Extract Docker metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ secrets.DOCKERHUB_USERNAME }}/${{ matrix.repo }}
+        tags: ${{ github.ref_type != 'tag' && 'type=sha,format=long' || env.IMAGE_TAGS }}
+    - name: Set up QEMU
+      uses: docker/setup-qemu-action@v4
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v4
+    - name: Build and push
+      uses: docker/build-push-action@v7
+      with:
+        push: ${{ github.ref_type == 'tag' }} # push to docker hub only on tag push
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        context: ./${{ matrix.component }}
+        file: ./docker/Dockerfile.${{ matrix.component }}
+
+
+# -------------------------------------------
+# Update HELM Values for ArgoCD
+# -------------------------------------------
+
+  write-helm-values: # argocd will pick up then
+    needs: docker-push
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write # to commit changes
+      pull-requests: write # to create/update PR
+    name: Write HELM Chart values.yaml
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: master # required for git-auto-commit-action because this is trigged by tag push and not branch push
+      - name: Update tag in values.yaml for frontend/backend
+        run: yq -i '.frontend.tag = "${{ github.ref_name }}"' k8s/EKS/helm/jerney/values.yaml && yq -i '.backend.tag = "${{ github.ref_name}}"' k8s/EKS/helm/jerney/values.yaml
+      - name: Create Pull Request
+        id: create-pr
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          title: "TASK-bot: Update docker image tag for frontend/backend"
+          commit-message: "TASK-bot: Update docker image tag for frontend/backend"
+          body: |
+            This is an auto-generated PR.
+            
+            It updates frontend and backend image tag for the jerney application based on the latest version pushed by 'docker-push' job.
+          branch: devops/docker-image-tag-update
+          delete-branch: true
+          base: main
+          sign-commits: true
+          add-paths: |
+            k8s/EKS/helm/jerney/values.yaml
+
+      # Arm GitHub auto-merge right away. The merge only fires once the
+      # required integration tests pass and the Claude gate in the Renovate
+      # approve workflow has reviewed the regenerated examples and approved.
+      - name: Enable auto-merge
+        if: steps.create-pr.outputs.pull-request-number != ''
+        env:
+          # GH_TOKEN : ${{ secrets. PR_CREATE_TOKEN }}
+          PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
+        run: |
+          if [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
+            echo "auto-merge already enabled"
+            exit 0
+          fi
+          gh pr merge "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --auto --squash
