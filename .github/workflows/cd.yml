@@ -12,10 +12,11 @@ on:
     branches:
       - main
       - 'devops/docker-*'
-    paths:
-      - 'frontend/**'
-      - 'backend/**'
-      - 'docker/Dockerfile*'
+    # paths and tags are mutually exclusive therefore remove paths for push event
+    # paths:
+    #   - 'frontend/**'
+    #   - 'backend/**'
+    #   - 'docker/Dockerfile*'
     tags:
       - 'v*.*.*'
   workflow_dispatch: # only if automated tag release goes wrong
