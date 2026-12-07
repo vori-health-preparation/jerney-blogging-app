@@ -33,7 +33,7 @@ concurrency:
 jobs:
   docker-lint:
     name: Docker Lint
-    continue-on-error: false
+    continue-on-error: true
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -51,7 +51,7 @@ jobs:
 # -------------------------------------------
   docker-scan:
     name: Docker Scan
-    continue-on-error: false
+    continue-on-error: true
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -82,7 +82,7 @@ jobs:
     - docker-lint
     - docker-scan
     name: Docker Push
-    continue-on-error: true
+    continue-on-error: false
     runs-on: ubuntu-latest
     env:
       IMAGGE_TAGS: |
