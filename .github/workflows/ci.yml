@@ -3,13 +3,13 @@ name: CI (Application Lint and Audit)
 on:
   pull_request:
     branches:
-      - master
+      - main
     paths:
       - 'frontend/**'
       - 'backend/**'
   push:
     branches:
-      - master
+      - main
       - 'feat/frontend-*'
       - 'feat/backend-*'
     paths:
