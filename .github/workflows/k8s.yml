@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   pac:
-    needs: audit
+    name: PAC check for kubernetes
     continue-on-error: true
     runs-on: ubuntu-latest
     permissions:

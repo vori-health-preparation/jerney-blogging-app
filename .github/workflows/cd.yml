@@ -32,6 +32,7 @@ concurrency:
 
 jobs:
   docker-lint:
+    name: Docker Lint
     continue-on-error: false
     runs-on: ubuntu-latest
     strategy:
@@ -49,6 +50,7 @@ jobs:
 # Build and Scan Docker Image (trivy)
 # -------------------------------------------
   docker-scan:
+    name: Docker Scan
     continue-on-error: false
     runs-on: ubuntu-latest
     strategy:
@@ -79,6 +81,7 @@ jobs:
     needs:
     - docker-lint
     - docker-scan
+    name: Docker Push
     continue-on-error: true
     runs-on: ubuntu-latest
     env:
@@ -127,11 +130,11 @@ jobs:
 
   write-helm-values: # argocd will pick up then
     needs: docker-push
+    name: Write HELM Chart values.yaml
     if: github.ref_type == 'tag'
     permissions:
       contents: write # to commit changes
       pull-requests: write # to create/update PR
-    name: Write HELM Chart values.yaml
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
