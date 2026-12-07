@@ -7,10 +7,10 @@ replicaCount: 1
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 frontend:
   image: jerney-frontend
-  tag: "sha-194d3e48d33a8db9fd45ee1784d7148533ff3e40"
+  tag: "v0.0.5"
 backend:
   image: jerney-backend
-  tag: "sha-194d3e48d33a8db9fd45ee1784d7148533ff3e40"
+  tag: "v0.0.5"
 database:
   name: jerney-database
   host: jerney-database
