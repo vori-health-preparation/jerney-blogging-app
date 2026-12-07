@@ -37,15 +37,16 @@ jobs:
     outputs:
       on_main: ${{ steps.check-tag-in-main.outputs.on_main }}
     steps:
-      - name: Check if tag is on main
-        id: check-tag-in-main
-        run: |
-          git fetch origin main
-          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
-            echo "on_main=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "on_main=false" >> "$GITHUB_OUTPUT"
-          fi
+    - uses: actions/checkout@v7
+    - name: Check if tag is on main
+      id: check-tag-in-main
+      run: |
+        git fetch origin main
+        if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          echo "on_main=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "on_main=false" >> "$GITHUB_OUTPUT"
+        fi
 
   docker-lint:
     name: Docker Lint
