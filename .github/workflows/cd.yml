@@ -31,6 +31,22 @@ concurrency:
 # -------------------------------------------
 
 jobs:
+  check-tag-in-main:
+    runs-on: ubuntu-latest
+    if: github.ref_type = 'tag'
+    outputs:
+      on_main: ${{ steps.check-tag-in-main.outputs.on_main }}
+    steps:
+      - name: Check if tag is on main
+        id: check-tag-in-main
+        run: |
+          git fetch origin main
+          if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "on_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on_main=false" >> "$GITHUB_OUTPUT"
+          fi
+
   docker-lint:
     name: Docker Lint
     continue-on-error: true
@@ -81,6 +97,7 @@ jobs:
     needs:
     - docker-lint
     - docker-scan
+    - check-tag-in-main
     name: Docker Push
     continue-on-error: false
     runs-on: ubuntu-latest
@@ -117,7 +134,7 @@ jobs:
     - name: Build and push
       uses: docker/build-push-action@v7
       with:
-        push: ${{ github.ref_type == 'tag' }} # push to docker hub only on tag push
+        push: ${{ github.ref_type == 'tag' && needs.check-tag-in-main.outputs.on_main == 'true' }}  # push to docker hub only on tag push and tag is off main branch
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}
         context: ./${{ matrix.component }}
