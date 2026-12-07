@@ -160,7 +160,18 @@ jobs:
       pull-requests: write # to create/update PR
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - name: Generate GitHub App Token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ secrets.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
       - name: Update tag in values.yaml for frontend/backend
         run: yq -i '.frontend.tag = "${{ github.ref_name }}"' k8s/EKS/helm/jerney/values.yaml && yq -i '.backend.tag = "${{ github.ref_name}}"' k8s/EKS/helm/jerney/values.yaml
       - name: Create Pull Request
@@ -186,7 +197,7 @@ jobs:
       - name: Enable auto-merge
         if: steps.create-pr.outputs.pull-request-number != ''
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
           PR_NUMBER: ${{ steps.create-pr.outputs.pull-request-number }}
         run: |
           if [ "$(gh pr view "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --json autoMergeRequest --jq '.autoMergeRequest != null')" = "true" ]; then
