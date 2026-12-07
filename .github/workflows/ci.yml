@@ -28,6 +28,7 @@ concurrency:
 
 jobs:
   lint-audit:
+    name: Lint and Audit Application
     continue-on-error: true
     strategy:
       matrix:
