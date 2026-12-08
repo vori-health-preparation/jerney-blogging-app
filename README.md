@@ -184,12 +184,6 @@ Now you are ready to access the jerney application at `localhost:8080`.
 
 ---
 
-## Deploy in EKS cluster (production)
-
-
-
----
-
 ## 📡 API Endpoints
 
 | Method | Endpoint | Description |
