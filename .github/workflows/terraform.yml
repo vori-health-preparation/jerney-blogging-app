@@ -1,0 +1,50 @@
+name: Terraform CI
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'terraform/**'
+  push:
+    branches:
+      - main
+      - 'devops/terraform-*'
+    paths:
+      - 'terraform/**'
+
+concurrency:
+  group: ${{ github.ref_name }}-${{ github.workflow }}
+  cancel-in-progress: true
+
+# -------------------------------------------
+# Compliance for terraform
+# -------------------------------------------
+
+jobs:
+  pac:
+    name: PAC check for terraform
+    runs-on: ubuntu-latest
+    permissions:
+      security-events: write # uploading sarif file
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run Checkov on k8s/
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: terraform/
+          framework: terraform
+          soft_fail: true
+          output_format: cli,sarif
+          output_file_path: console,results.sarif
+        
+      - name: Upload SARIF file
+        uses: github/codeql-action/upload-sarif@v4
+        # Results are generated only on a success or failure
+        # this is required since GitHub by default won't run the next step
+        # when the previous one has failed. Security checks that do not pass will 'fail'.
+        # An alternative is to add `continue-on-error: true` to the previous step
+        # Or 'soft_fail: true' to checkov.
+        if: success() || failure()
+        with:
+          sarif_file: results.sarif
