@@ -54,24 +54,26 @@ metadata:
   namespace: jerney
 spec:
   encryptedData:
-    db_password: AgAvP3DB/+ruo+KjFqz3SdSdEPSsbKHCo/Q8IUXYZoQD49JeLKgSdYQuCV1opWZnRPWj4HxlsQZ0cE8FEL7iaNhc2B5zI4MyyTkS7qaYPblhMMGtRyS+JoOpYO3fRDdm5KIXLaPM4c+QUNZma07nWNjIT5YoeX81lIsh+32h3KH80JCg2QqHijMos9x8HtxIs+qQAwsQiiljs9Oj1nxUpK6Axam2UrZm2xyQf8E2uKdxbX+YpiMP9gC6kP2WZziSr5pw5/JHzYG0d1bOVNrtURaXTPkKpL654tHLGiGJn2Ab4fNexrKpRrCJ2gWvy922dGWQsB7HmULmtxCIlK258h03tEZE8f6MsU0spokxYpODdbQx0e+MSRflt1vewbaTESovEFlkT5xcdZ209J1+MDbIz7nOpuwqmdXJLc51WsHEhT0JQW/W4NMmQTgtQWR5gBBFRlkJvzA2NTipX49sTHetIQfz5Jt2EboFs413tm0xnSrs/9HPEcIqhyKC7pzulDuGVDdMe0bJpTKLysjlNXbI3mMTy/pQjqjKlI5+SoJ5B4/PNxSCfFZEiL/LNpCBvlxEeg/zq9TD8cuDMR+LS0kCLFT8eMCbRmrygqz6P7kHaO3aFh6eOKJiWcydGYmAihXXm6LwfEskFEwJeH6zYRQTBeXk1IPpbpCprVOCZYYcHUT9dBVSwPlfXmq2BTm5DwUk8evFkRgsF7Z/DT+pBUMttBzJ
+    db_password: {{ required "Error: encrypted database password must be set via --set or values.yaml!" .Values.database.password }}
   template:
     metadata:
       name: jerney-database-secret
       namespace: jerney
 ---
+{{- if .Values.target_cluster.eks }}
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
   name: {{ .Values.pvc.storageClassName }}
   annotations:
     storageclass.kubernetes.io/is-default-class: "true"
-provisioner: ebs.csi.aws.com # this is for managed node groups, for auto mode use `ebs.csi.eks.amazonaws.com`
+provisioner: {{ .Values.pvc.provisioner }}
 parameters:
   type: {{ .Values.pvc.storageClassType }}
   encrypted: "true"
 volumeBindingMode: WaitForFirstConsumer
 reclaimPolicy: Delete
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: StatefulSet

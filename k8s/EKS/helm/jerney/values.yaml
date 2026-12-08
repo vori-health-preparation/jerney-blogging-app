@@ -16,9 +16,14 @@ database:
   host: jerney-database
   username: jerney_user
   port: "5432"
+  password: "" # this is encrypted password that uses sealed secrets (REQUIRED)
+target_cluster:
+  eks: true
+# pvc is set keeping in mind the target cluster is EKS, set different values a/c to cluster
 pvc:
   storageClassName: ebs-general
   storageClassType: gp3
+  provisioner: ebs.csi.aws.com # this is for managed node groups, for auto mode use `ebs.csi.eks.amazonaws.com`
 securityContext: {}
 # capabilities:
 #   drop:
