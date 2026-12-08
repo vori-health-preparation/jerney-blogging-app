@@ -29,7 +29,7 @@ jobs:
       security-events: write # uploading sarif file
     steps:
       - uses: actions/checkout@v7
-      - name: Run Checkov on k8s/
+      - name: Run Checkov on terraform/
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: terraform/
