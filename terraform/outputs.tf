@@ -1,0 +1,15 @@
+output "cluster_name" {
+  value = module.eks.cluster_name
+}
+
+output "region" {
+  value = "ap-south-1"
+}
+
+output "vpc_id" {
+  value = module.jerney_vpc.default_vpc_id
+}
+
+output "cluster_endpoint" {
+  value = module.eks.cluster_endpoint
+}
