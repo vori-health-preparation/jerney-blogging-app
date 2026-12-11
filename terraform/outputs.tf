@@ -12,6 +12,7 @@ output "vpc_id" {
   value = module.jerney_vpc.default_vpc_id
 }
 
+# cluster_endpoint
 output "cluster_endpoint" {
   value = module.eks.cluster_endpoint
 }
