@@ -69,13 +69,6 @@ jobs:
           terraform_version: "1.17.2"
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false && terraform validate
-      - name: Show OIDC claims
-        run: |
-          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
-          jq -r '.value | split(".")[1] | gsub("-";"+") | gsub("_";"/")
-            | . + ("=" * ((4 - length % 4) % 4)) | @base64d | fromjson
-            | {sub, aud, event_name, ref, environment}'
       - uses: aws-actions/configure-aws-credentials@v6
         with: # READ-ONLY role for planning
           role-to-assume: ${{ secrets.READ_ONLY_ROLE_ARN }}
