@@ -69,6 +69,10 @@ jobs:
           terraform_version: "1.17.2"
       - run: terraform fmt -check -recursive
       - run: terraform init -backend=false -input=false && terraform validate
+      - name: Debug ID Token
+        run : |
+          ID_TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://demo" | jq -r .value)
+          echo $ID_TOKEN | base64
       - uses: aws-actions/configure-aws-credentials@v6
         with: # READ-ONLY role for planning
           role-to-assume: ${{ secrets.READ_ONLY_ROLE_ARN }}
