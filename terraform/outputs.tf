@@ -2,6 +2,7 @@ output "cluster_name" {
   value = module.eks.cluster_name
 }
 
+# aws region to apply changes
 output "region" {
   value = "ap-south-1"
 }
