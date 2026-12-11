@@ -8,6 +8,7 @@ output "region" {
   value = "ap-south-1"
 }
 
+# vpc id
 output "vpc_id" {
   value = module.jerney_vpc.default_vpc_id
 }
