@@ -1,5 +1,7 @@
 name: Terraform CI
 
+permissions: {}
+
 on:
   pull_request:
     branches:
@@ -48,3 +50,70 @@ jobs:
         if: success() || failure()
         with:
           sarif_file: results.sarif
+
+# -------------------------------------------
+# Terraform Plan
+# -------------------------------------------
+
+  plan:
+    runs-on: ubuntu-latest
+    defaults: 
+      run:
+        working-directory: terraform
+    permissions:
+      id-token: write # getting odic token for aws
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.2"
+      - run: terrafrom fmt -check -recursive
+      - run: terrafrom init -backend=false -input=false && terraform validate
+      - uses: aws-actions/configure-aws-credentials@v6
+        with: # READ-ONLY role for planning
+          role-to-assume: ${{ secrets.READ_ONLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - run: terraform init -input=false
+      # IF: use this if plan should not sit in runner logs
+      - run: terraform plan -out=tfplan -input=false -lock=false -no-color > /dev/null 2>&1
+      # ELSE: use this if plan is not that sensitive and can sit in runner logs
+      # - run: terraform plan -out=tfplan -input=false -lock=false -no-color
+      # if your plan is sensitive and only the key holder can view, you should encrypt it here before uploading
+      # Alternatively, you can upload plan to HTTPS endpoint where only users with required credentials can view for example: S3 object
+      - name: Upload tfplan
+        uses: actions/upload-artifact@v7
+        with:
+          name: tfplan
+          path: terraform/tfplan
+          archive: false # set true if plan is large
+
+# -------------------------------------------
+# Terraform Apply
+# -------------------------------------------
+
+  apply:
+    if: github.ref == 'refs/heads/main' # only apply on merge to main
+    environment: production # approval gate, review plan as if it is same as in final artifact of PR (reviewer can use tool like diff if they want no difference in last artifact of PR and the artifact created by this merge)
+    runs-on: ubuntu-latest
+    defaults: 
+      run:
+        working-directory: terraform
+    permissions:
+      id-token: write # getting odic token for aws
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.2"
+      - uses: aws-actions/configure-aws-credentials@v6
+        with: # role with WRITE ACCESS for apply
+          role-to-assume: ${{ secrets.ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Upload tfplan
+        uses: actions/download-artifact@v7
+        with:
+          name: tfplan # pattern
+          path: terraform/tfplan # pattern on path
+      - run: terraform init -input=false
+      - name: Terraform  Apply
+        run: terraform apply -input=false -no-color tfplan # is reviewed at approval gate
