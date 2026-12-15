@@ -47,6 +47,7 @@ data:
   db_port: {{ .Values.database.port | quote }}
   db_user: {{ .Values.database.username }}
 ---
+{{- $existing := lookup "bitnami.com/v1alpha1" "SealedSecret" .Release.Namespace "jerney-database-secret" }}
 apiVersion: bitnami.com/v1alpha1
 kind: SealedSecret
 metadata:
@@ -54,7 +55,13 @@ metadata:
   namespace: jerney
 spec:
   encryptedData:
-    db_password: {{ required "Error: encrypted database password must be set via --set or values.yaml!" .Values.database.password }}
+    db_password: {{- if .Values.database.password }}
+      {{ .Values.database.password | quote }}
+    {{- else if $existing }}
+      {{ index $existing.spec.encryptedData "db_password" | quote }}
+    {{- else }}
+      {{- fail "Error: encrypted database password must be provided for initial installation!" }}
+    {{- end }}
   template:
     metadata:
       name: jerney-database-secret
