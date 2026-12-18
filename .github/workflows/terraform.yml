@@ -58,6 +58,7 @@ jobs:
 
   plan:
     runs-on: ubuntu-latest
+    needs: pac
     defaults: 
       run:
         working-directory: terraform
@@ -93,6 +94,7 @@ jobs:
 # -------------------------------------------
 
   apply:
+    needs: plan
     if: github.ref == 'refs/heads/main' # only apply on merge to main
     environment: production # approval gate, review plan as if it is same as in final artifact of PR (reviewer can use tool like diff if they want no difference in last artifact of PR and the artifact created by this merge)
     runs-on: ubuntu-latest
