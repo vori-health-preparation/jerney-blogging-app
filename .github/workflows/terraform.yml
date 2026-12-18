@@ -108,11 +108,14 @@ jobs:
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "1.17.2"
+      - name: Show OIDC claims
+        run: |
+          curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null || true
       - uses: aws-actions/configure-aws-credentials@v6
         with: # role with WRITE ACCESS for apply
           role-to-assume: ${{ secrets.ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Upload tfplan
+      - name: Download tfplan
         uses: actions/download-artifact@v7
         with:
           name: tfplan # pattern
