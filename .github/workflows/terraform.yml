@@ -87,7 +87,6 @@ jobs:
         with:
           name: tfplan
           path: terraform/tfplan
-          archive: false # set true if plan is large
 
 # -------------------------------------------
 # Terraform Apply
