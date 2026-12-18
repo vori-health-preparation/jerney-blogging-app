@@ -14,10 +14,11 @@ on:
       - 'devops/terraform-*'
     paths:
       - 'terraform/**'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.ref_name }}-${{ github.workflow }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 # -------------------------------------------
 # Compliance for terraform
