@@ -145,7 +145,7 @@ docker compose up -d
 
 ## Deploy in `kind` cluster (local testing)
 
-need database secrets
+You need database secrets as [Sealed Secrets](http://localhost:1313/blog/sealed-secrets-in-kubernetes/#controller):
 
 ```bash
 # generate strong password for database
@@ -159,10 +159,48 @@ ENCRYPTED_DB_PASSWORD=$(cat sealed-db-secret.yaml | yq --raw-output '.spec.encry
 Using `helm`:
 ```bash
 cd /tmp
-git clone https://github.com/vori-health-preparation/jerney-blogging-app.git
+git clone --depth 1 https://github.com/vori-health-preparation/jerney-blogging-app.git
 cd jerney-blogging-app/k8s/EKS/helm/jerney
 helm upgrade --install jerney . --values values.yaml --set target_cluster.eks=false --set pvc.storageClassName=standard --set database.password="$ENCRYPTED_DB_PASSWORD" -n jerney --create-namespace
 ```
+
+If you are using ArgoCD, you need to provide the following YAML map for values:
+```yaml
+database:
+  password: "AgBvA0IMcFTWygJeUGalBQ1odoIR/IxgI/Y0F7BbuORB8abYLrjKY5zx0PM89bWP4Nzf1s27HoCQwKvPkhodHknDJxga63ujfW9ZsPJzztgjgN4by6sqVGXVbSVcFgqHrLEu93QSDpqCBiWiSoUWue6k2PqPXUUhWhTJPErQAS14wxmZ4TgurHs0OH5WlDJjxMLxFOD2w8aPLTk/TLEhH6meSqOOk4qtd8+e3Yx3XImvIM6Jz9LJ9tHs1g1JhT5X04wWpFl3KlCQo2oK0oBeyGhX/ZHgZzahkwg6arjuq+H6FTCN+6Rm0760sm2ohlWYcXMajAPPzd++uEZi6aG+TvJ2wbRYcOKRHffyaJPrtpNbF+BMibJzh908n0knmF7Ui5o3CQguGrNFIrRQLrH3mKa51gmb++VoV4zkQdKg0q7OCh5ue4+i3cLsWVSc6MOb/BlEg7WTdpz/iqLIxWP1qbMJLEury9cbJpxcREY6uy0UAA7S6zgQxcyUGtrvLJCkD4N2502x+IkJ8aG1QCC7O2H4oS9g8qyB/hoPwS68XOd5uKwiBTNqT46xXqeGTw2pnpfn0ZaGLW9o+USI3rj/8ep0zSeTh4guStWcnbH4DwFXOB3ym4SoVt/7KT3n8cWyi+GiGB2rdrEEAZV1YEVZ0rVl+q7mWhG9ndoobHt+rok2jJSnefbJ+3+NBMJOFZH3tJ1ZheqRGDPxteDaYrBPUO/DMLx4woixWTYN/xcg2z59G1R4pCTLZwvXCJWOHw0Y2cTuA9qP"
+target_cluster:
+  eks: false
+pvc:
+  storageClassName: standard
+```
+
+For example, This can be the minimal **Application manifest** to deploy Jerney using ArgoCD in `kind` cluster:
+```yaml
+project: default
+source:
+  repoURL: https://github.com/vori-health-preparation/jerney-blogging-app/
+  path: k8s/EKS/helm/jerney
+  targetRevision: HEAD
+  helm:
+    values: |
+      database:
+        password: "AgBvA0IMcFTWygJeUGalBQ1odoIR/IxgI/Y0F7BbuORB8abYLrjKY5zx0PM89bWP4Nzf1s27HoCQwKvPkhodHknDJxga63ujfW9ZsPJzztgjgN4by6sqVGXVbSVcFgqHrLEu93QSDpqCBiWiSoUWue6k2PqPXUUhWhTJPErQAS14wxmZ4TgurHs0OH5WlDJjxMLxFOD2w8aPLTk/TLEhH6meSqOOk4qtd8+e3Yx3XImvIM6Jz9LJ9tHs1g1JhT5X04wWpFl3KlCQo2oK0oBeyGhX/ZHgZzahkwg6arjuq+H6FTCN+6Rm0760sm2ohlWYcXMajAPPzd++uEZi6aG+TvJ2wbRYcOKRHffyaJPrtpNbF+BMibJzh908n0knmF7Ui5o3CQguGrNFIrRQLrH3mKa51gmb++VoV4zkQdKg0q7OCh5ue4+i3cLsWVSc6MOb/BlEg7WTdpz/iqLIxWP1qbMJLEury9cbJpxcREY6uy0UAA7S6zgQxcyUGtrvLJCkD4N2502x+IkJ8aG1QCC7O2H4oS9g8qyB/hoPwS68XOd5uKwiBTNqT46xXqeGTw2pnpfn0ZaGLW9o+USI3rj/8ep0zSeTh4guStWcnbH4DwFXOB3ym4SoVt/7KT3n8cWyi+GiGB2rdrEEAZV1YEVZ0rVl+q7mWhG9ndoobHt+rok2jJSnefbJ+3+NBMJOFZH3tJ1ZheqRGDPxteDaYrBPUO/DMLx4woixWTYN/xcg2z59G1R4pCTLZwvXCJWOHw0Y2cTuA9qP"
+      target_cluster:
+        eks: false
+      pvc:
+        storageClassName: standard
+destination:
+  server: https://kubernetes.default.svc
+  namespace: jerney
+syncPolicy:
+  automated:
+    prune: false
+    selfHeal: true
+    enabled: true
+```
+
+> [!NOTE]
+> The `database.password` is the value of `$ENCRYPTED_DB_PASSWORD` which differs per cluster and namespace. This means you need to generate password each time you install in new cluster.
 
 ```bash
 kubectl -n jerney get svc
@@ -181,6 +219,42 @@ kubectl -n jerney port-forward svc/jerney-frontend 8080:80
 ```
 
 Now you are ready to access the jerney application at `localhost:8080`.
+
+In order to update later when new image is published, you can:
+```bash
+cd jerney-blogging-app/k8s/EKS/helm/jerney
+helm upgrade jerney . --reuse-values --values values.yaml # after git pull, values.yaml will have new image tag
+```
+
+---
+
+## Deploy in production `EKS` cluster
+
+Everything is similar to `kind` deployment except this time you only provide `database.password` as additional values along with `values.yaml`:
+```
+helm upgrade --install jerney . --values values.yaml --set database.password="$ENCRYPTED_DB_PASSWORD" -n jerney --create-namespace
+```
+
+If using ArgoCD, just provide `database.password` as HELM parameter in the UI while the manifest is equivalent to:
+```yaml
+project: default
+source:
+  repoURL: https://github.com/vori-health-preparation/jerney-blogging-app/
+  path: k8s/EKS/helm/jerney
+  targetRevision: HEAD
+  helm:
+    parameters:
+      - name: database.password
+        value: AgBwPSUqP5bulgozy9AOuTTiIcsDOiav85Yv/4McPEJotEB9+zHukbC7FD34ts4upg4Wbz3rGk6G9Ih8+J0LqXtdPQvYzo+Q5PaLAeo3b+uB19eArH+1MviF4OzNJjkw0Qf/NZngvC3iDQsyjjK/Hh+CsY6X6O6CXEmO+z2wuj26Iv9l5pdDYNm+2oaOWRCjMcVajcvY5nW5d5jaDe1oceAeeypWW3oH6CILTXfIhZNTzUdBLkwgiB5r+ZTqBYkcA6fqB1V2Ek/BgIvZaDjETkp1i2N4hnU1E6oHLFhmOSIKDMlJ/VdZIJ+ThTW4bbxgo8RCmySMWJ9F9/PFLk45IkeG7Pt6rMDDgHrlC0igikvfibKChVDumHC05NoVK7k0asRF09G8y9UvOD6u7cq6rioJbyxYiaFh5W8H8X8kKvv4irBCTRgC2TDiptEDDojXFWb3sevp5EJphrF8XOtvp+nqSodB3M2Yg+urg9y4N/frlsjOA8lAEemRMEW9vEij955IfkQbdtLOQF+N2xjZ+rxhMVVFd2C4nrHNgmd5evtsfKYFS66YogrR6itD24pJ9AFsxzSIktvZk6/G2du3UdL1PdRXHcrDVFEzJ2iQtYWPQ6Eb/mV5MOLCs3Jw4Do3ne0QwH9e7xLH4tqaGrafeKFzA3lCjEjRmAKqh9asNdmIFRz9bYXOFHNWH+81cIQ6EufnIlhej3lwujA85y+xq8BbY893NW9yFTYa4Tbr+zOqvskolOcPlJkCN2NQK0vhelEMTlWf
+destination:
+  server: https://kubernetes.default.svc
+  namespace: jerney
+syncPolicy:
+  automated:
+    prune: false
+    selfHeal: true
+    enabled: true
+```
 
 ---
 
