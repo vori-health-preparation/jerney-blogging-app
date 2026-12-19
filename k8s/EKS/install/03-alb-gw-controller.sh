@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -e
 
-if [[ $# -ne 1 ]]; then
-    echo "Usage '$0 <cluster_name>'"
+if [[ $# -ne 2 ]]; then
+    echo "Usage '$0 <cluster_name> <vpc_id>'"
     echo Aborting... && exit 1
 fi
 
@@ -78,7 +78,7 @@ function install_alb_controller {
     --set clusterName=$CLUSTER_NAME \
     --set serviceAccount.create=false \
     --set serviceAccount.name=$SERVICE_ACCOUNT_NAME \
-    --set region=ap-south-1 --set vpcId=vpc-0ec276ca41c15d026
+    --set region=ap-south-1 --set vpcId="$VPC_ID"
 }
 
 #####################

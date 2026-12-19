@@ -1,0 +1,15 @@
+datadog:
+  site: datadoghq.com
+  apiKeyExistingSecret: datadog-secret
+  clusterName: jerney-eks
+
+  logs:
+    enabled: true
+    containerCollectAll: true
+
+  apm:
+    instrumentation:
+      enabled: true
+
+clusterAgent:
+  enabled: true
