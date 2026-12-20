@@ -223,7 +223,10 @@ Now you are ready to access the jerney application at `localhost:8080`.
 In order to update later when new image is published, you can:
 ```bash
 cd jerney-blogging-app/k8s/EKS/helm/jerney
-helm upgrade jerney . --reuse-values --values values.yaml # after git pull, values.yaml will have new image tag
+git pull
+FRONTEND_TAG=$(yq -r .frontend.tag values.yaml)
+BACKEND_TAG=$(yq -r .backend.tag values.yaml)
+helm upgrade jerney . --reuse-values --set frontend.tag=$FRONTEND_TAG --set backend.tag=$BACKEND_TAG -n jerney
 ```
 
 ---
