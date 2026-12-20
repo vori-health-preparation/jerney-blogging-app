@@ -9,14 +9,12 @@ FROM gcr.io/distroless/nodejs22-debian13 AS prod
 
 WORKDIR /backend
 
-RUN addgroup -S backend && adduser -S backend -G backend
-
 COPY --from=builder /backend/node_modules ./node_modules
 COPY src/ ./src/
 
-RUN chown -R backend:backend /backend
+RUN chown -R --chown=65532:65532 /backend
 
-USER backend
+USER 65532:65532
 
 EXPOSE 5000
 
