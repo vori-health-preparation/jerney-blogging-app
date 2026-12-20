@@ -11,8 +11,6 @@ WORKDIR /backend
 
 RUN addgroup -S backend && adduser -S backend -G backend
 
-RUN apk add --no-cache dumb-init
-
 COPY --from=builder /backend/node_modules ./node_modules
 COPY src/ ./src/
 
