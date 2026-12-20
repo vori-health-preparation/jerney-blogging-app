@@ -20,8 +20,6 @@ concurrency:
   group: ${{ github.ref_name }}-${{ github.workflow }}
   cancel-in-progress: true
 
-# In below steps, continue-on-error is set true because they are expected to fail as this application is by itself contains vulnerable packages
-
 # ---------------------------------------------
 # Linting and Auditing (SCA) frontend/backend
 # ---------------------------------------------
@@ -29,7 +27,6 @@ concurrency:
 jobs:
   lint-audit:
     name: Lint and Audit Application
-    continue-on-error: true
     strategy:
       matrix:
         component:
@@ -40,13 +37,12 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: '24'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: "${{ matrix.component }}/package-lock.json"
       - run: npm ci
         working-directory: ${{ matrix.component }}
       - run: npm run lint
         working-directory: ${{ matrix.component }}
-      - run: npm audit --audit-level=high || true # true set becasue this project intentially containes vulnerabilities which will break (fail) CI
+      - run: npm audit --audit-level=high
         working-directory: ${{ matrix.component }}
-
