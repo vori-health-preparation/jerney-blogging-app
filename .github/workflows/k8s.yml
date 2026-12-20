@@ -18,34 +18,50 @@ concurrency:
   cancel-in-progress: true
 
 # -------------------------------------------
-# Compliance for k8s manifests
+# Compliance for Helm charts (jerney, jerney-alb, jerney-argocd)
 # -------------------------------------------
 
 jobs:
   pac:
     name: PAC check for kubernetes
-    continue-on-error: true
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       security-events: write
     steps:
       - uses: actions/checkout@v7
-      - name: Run Checkov on k8s/
+
+      - name: Install Helm
+        uses: azure/setup-helm@v4
+
+      # database.password is intentionally blank in git (supplied by users at
+      # deploy time). Set a throwaway value in the CI workspace only, so the
+      # chart renders. It is never committed or deployed.
+      - name: Set throwaway database password for jerney
+        run: |
+          yq -i '.database.password = "scan-only-not-a-real-secret"' \
+            k8s/EKS/helm/jerney/values.yaml
+
+      # Checkov silently skips charts that fail to render, so fail loudly
+      # here instead of letting a broken chart pass unscanned.
+      - name: Verify charts render
+        run: |
+          for c in k8s/EKS/helm/*/; do
+            echo "Rendering $c"
+            helm template "$c" > /dev/null
+          done
+
+      - name: Run Checkov on Helm charts
         uses: bridgecrewio/checkov-action@v12
         with:
-          directory: k8s/
-          framework: kubernetes
-          soft_fail: true  # Soft fail for K8s (some checks may not apply)
+          directory: k8s/EKS/helm/
+          framework: helm
+          soft_fail: false
           output_format: cli,sarif
           output_file_path: console,results.sarif
-        
+
       - name: Upload SARIF file
         uses: github/codeql-action/upload-sarif@v4
-        # Results are generated only on a success or failure
-        # this is required since GitHub by default won't run the next step
-        # when the previous one has failed. Security checks that do not pass will 'fail'.
-        # An alternative is to add `continue-on-error: true` to the previous step
-        # Or 'soft_fail: true' to checkov.
         if: success() || failure()
         with:
           sarif_file: results.sarif
