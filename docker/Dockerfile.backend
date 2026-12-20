@@ -16,4 +16,5 @@ USER 65532:65532
 
 EXPOSE 5000
 
-CMD ["src/index.js"] # entrypoint for this distroless is already `node`
+# entrypoint for this distroless is already `node`
+CMD ["src/index.js"]
