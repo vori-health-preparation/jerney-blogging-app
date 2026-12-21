@@ -222,7 +222,7 @@ Now you are ready to access the jerney application at `localhost:8080`.
 
 In order to update later when new image is published, you can:
 ```bash
-cd jerney-blogging-app/k8s/EKS/helm/jerney
+cd k8s/EKS/helm/jerney
 git pull
 FRONTEND_TAG=$(yq -r .frontend.tag values.yaml)
 BACKEND_TAG=$(yq -r .backend.tag values.yaml)
